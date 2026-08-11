@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:path/path.dart';
 import 'package:pluto/data/case_extractor.dart';
+import 'package:pluto/data/code_step_templates.dart';
 import 'package:pluto/domain/abbreviations.dart';
 import 'package:pluto/domain/course.dart';
 import 'package:pluto/domain/lesson.dart';
@@ -288,6 +289,50 @@ class SourceRepository {
       await _readDocument(path, sources),
     );
   }
+
+  /// Creates the `.dart` siblings a code step needs — `step_NN.dart` (reference
+  /// solution), `step_NN_starter.dart` (student template), `step_NN_test.dart`
+  /// (cases) — and the course-level `source/_kit.dart` DSL. Existing files are
+  /// left as they are, so scaffolding an already-authored step is a no-op.
+  ///
+  /// The `.md` itself is written by [writeStep]/[writeCourse]; only these
+  /// author-owned siblings are created here.
+  Future<void> scaffoldCodeStep(
+    String courseDir, {
+    required int sectionPosition,
+    required int unitPosition,
+    required int position,
+  }) async {
+    final sourceDir = join(courseDir, 'source');
+    await _writeIfAbsent(join(sourceDir, '_kit.dart'), kitSource.trimLeft());
+
+    final unitDir = join(
+      sourceDir,
+      'section_${_pad(sectionPosition)}',
+      'unit_${_pad(unitPosition)}',
+    );
+    final name = 'step_${_pad(position)}';
+
+    await _writeIfAbsent(
+      join(unitDir, '$name.dart'),
+      solutionTemplate.trimLeft(),
+    );
+    await _writeIfAbsent(
+      join(unitDir, '${name}_starter.dart'),
+      starterTemplate.trimLeft(),
+    );
+    await _writeIfAbsent(
+      join(unitDir, '${name}_test.dart'),
+      testTemplate(name),
+    );
+  }
+
+  Future<void> _writeIfAbsent(String path, String content) async {
+    if (File(path).existsSync()) return;
+    await _write(path, content);
+  }
+
+  static String _pad(int position) => position.toString().padLeft(2, '0');
 
   Future<void> writeStep(Step step, String dirPath) async {
     final stepName = 'step_${step.position.toString().padLeft(2, '0')}';

@@ -36,6 +36,15 @@ abstract class AddStepCommand extends Command<void> {
   /// Builds the step to append. Subclasses can read their own flags via [argResults].
   Step buildStep(String text, int position);
 
+  /// Runs after the course has been written. Subclasses whose step needs files
+  /// beyond the `.md` (a code step's `.dart` siblings) create them here.
+  Future<void> onStepAdded({
+    required String courseDir,
+    required int sectionPosition,
+    required int unitPosition,
+    required int position,
+  }) async {}
+
   int? _optionalPosition(String option) {
     final raw = argResults?.option(option);
     if (raw == null) return null;
@@ -119,5 +128,12 @@ abstract class AddStepCommand extends Command<void> {
     );
 
     await sourceRepository.writeCourse(updatedCourse, dir);
+
+    await onStepAdded(
+      courseDir: dir,
+      sectionPosition: section.position,
+      unitPosition: unit.position,
+      position: step.position,
+    );
   }
 }
