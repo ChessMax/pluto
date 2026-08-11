@@ -17,6 +17,7 @@ import 'package:pluto/commands/push/push_command.dart';
 import 'package:pluto/commands/status/status_command.dart';
 import 'package:pluto/commands/stepik/stepik_command.dart';
 import 'package:pluto/commands/stepik/stepik_list_command.dart';
+import 'package:pluto/commands/test/test_command.dart';
 import 'package:pluto/commands/version_command.dart';
 import 'package:pluto/data/client.dart';
 import 'package:pluto/data/initialize_stepik_client.dart';
@@ -32,8 +33,6 @@ import 'package:analyzer/dart/analysis/features.dart';
 import 'package:analyzer/error/listener.dart';
 import 'package:analyzer/source/source.dart';
 
-
-
 const _commands = <Command>[
   VersionCommand(),
 
@@ -41,15 +40,20 @@ const _commands = <Command>[
 ];
 
 void main(List<String> arguments) async {
-  final runner = args.CommandRunner<void>("pluto", "Static course generator for stepik.org.")
-    ..addCommand(CopyCommand())
-    ..addCommand(InitCommand())
-    ..addCommand(StepikCommand())
-    ..addCommand(AddCommand())
-    ..addCommand(PushCommand())
-    ..addCommand(StatusCommand())
-    ..addCommand(PreviewCommand())
-    ..addCommand(ExportCommand());
+  final runner =
+      args.CommandRunner<void>(
+          "pluto",
+          "Static course generator for stepik.org.",
+        )
+        ..addCommand(CopyCommand())
+        ..addCommand(InitCommand())
+        ..addCommand(StepikCommand())
+        ..addCommand(AddCommand())
+        ..addCommand(PushCommand())
+        ..addCommand(StatusCommand())
+        ..addCommand(PreviewCommand())
+        ..addCommand(TestCommand())
+        ..addCommand(ExportCommand());
   try {
     await runner.run(arguments);
   } on args.UsageException catch (e) {
@@ -58,7 +62,9 @@ void main(List<String> arguments) async {
   }
 
   return;
-  final c = await const SourceRepository().readCourse(join('.', 'my_second_course'));
+  final c = await const SourceRepository().readCourse(
+    join('.', 'my_second_course'),
+  );
   print('Course.id: ${c.id}');
   print('Course.title: ${c.title}');
   print('Course.desc: ${c.description}');
