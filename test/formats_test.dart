@@ -83,10 +83,15 @@ void main() {
     });
 
     test('Should round trip a code step', () {
+      // A code step's program and cases live in sibling `.dart` files, not in
+      // the `.md`; the format owns only prose, label and id. `SourceRepository`
+      // is what fills `code`/`tests`/`samples`, so a format round trip drops
+      // them by design.
       const step = CodeStep(
         id: 3,
         position: 1,
         text: 'Write a program.',
+        label: 'sum',
         code: "void main() {\n  print('hi');\n}",
         tests: [TestCase(input: '2 3', output: '5')],
         samples: [TestCase(input: '1 2', output: '3')],
@@ -95,10 +100,12 @@ void main() {
 
       final read = roundTrip(step) as CodeStep;
 
-      expect(read.code, "void main() {\n  print('hi');\n}");
-      expect(read.tests.single.input, '2 3');
-      expect(read.samples.single.output, '3');
-      expectStable(step);
+      expect(read.text, 'Write a program.');
+      expect(read.label, 'sum');
+      expect(read.id, 3);
+      expect(read.code, isEmpty);
+      expect(read.tests, isEmpty);
+      expect(read.samples, isEmpty);
     });
 
     test('Should round trip a free answer step', () {

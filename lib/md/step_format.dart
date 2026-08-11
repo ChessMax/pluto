@@ -2,7 +2,6 @@ import 'package:pluto/domain/step.dart';
 import 'package:pluto/extensions/string_extensions.dart';
 import 'package:pluto/md/front_matter.dart';
 import 'package:pluto/md/md_document.dart';
-import 'package:pluto/md/md_file.dart';
 import 'package:pluto/md/md_parser.dart';
 import 'package:pluto/md/options_parser.dart';
 
@@ -54,7 +53,19 @@ class StepFormat {
         isHtmlEnabled: _bool(fm, 'is_html_enabled', or: true),
         options: choice.options?.map(_toChoiceOption).toList() ?? const [],
       ),
-      'code' => _readCodeStep(md, id: id, position: position, label: label),
+      // A code step's program, starter and cases live in sibling `.dart` files
+      // (`step_NN.dart`, `step_NN_starter.dart`, `step_NN_test.dart`), assembled
+      // by `SourceRepository`; the `.md` owns only the prose. Read bare here.
+      'code' => CodeStep(
+        id: id,
+        position: position,
+        text: md.content.trim(),
+        label: label,
+        code: '',
+        tests: const [],
+        samples: const [],
+        samplesCount: 0,
+      ),
       'free_answer' => FreeAnswerStep(
         id: id,
         position: position,
@@ -66,34 +77,6 @@ class StepFormat {
       ),
       _ => throw 'Unexpected step source type: ${fm['type']}',
     };
-  }
-
-  /// Only the three fences a code step is configured by are taken out of its
-  /// text — an illustrative fence in the prose is part of the question, and
-  /// cutting it would drop it on the next write.
-  CodeStep _readCodeStep(
-    MdFile md, {
-    required int? id,
-    required int position,
-    required String? label,
-  }) {
-    final samples = md.getCode('samples');
-    final tests = md.getCode('tests');
-    final dart = md.getCode('dart');
-
-    return CodeStep(
-      id: id,
-      position: position,
-      text: md.contentWithout([samples, tests, dart].nonNulls).trim(),
-      label: label,
-      // The newline before the closing backticks belongs to the fence, not to
-      // the code; keeping it would make the model differ from what a write of
-      // that same model produces.
-      code: (dart?.content ?? '').trimRight(),
-      tests: _readTestCases(tests?.content ?? ''),
-      samples: _readTestCases(samples?.content ?? ''),
-      samplesCount: 1, // TODO:
-    );
   }
 
   String write(Step step, {MdDocument base = MdDocument.empty}) {
@@ -136,6 +119,9 @@ class StepFormat {
     switch (step) {
       case TextStep():
       case FreeAnswerStep():
+      // A code step's `.dart` siblings hold its program and cases; the `.md`
+      // body is prose only.
+      case CodeStep():
         break;
       case ChoiceStep(:final options):
         sb.writeln();
@@ -156,38 +142,9 @@ class StepFormat {
             sb.writeln('  > $line');
           }
         }
-      case CodeStep(:final samples, :final tests, :final code):
-        _writeFence(
-          sb,
-          'samples',
-          [
-            for (final sample in samples) ...[sample.input, sample.output],
-          ].join('\n'),
-        );
-        _writeFence(
-          sb,
-          'tests',
-          [
-            for (final test in tests) ...[test.input, test.output],
-          ].join('\n'),
-        );
-        _writeFence(sb, 'dart', code);
     }
 
     return sb.toString();
-  }
-
-  /// Fences are separated from the body — and from each other — by a blank
-  /// line, so a body that does not end in a newline cannot glue itself to the
-  /// opening backticks.
-  void _writeFence(StringBuffer sb, String lang, String content) {
-    sb.writeln();
-    sb.writeln('```$lang');
-    // The fence itself supplies the closing newline; a value that already ends
-    // in one would otherwise leave a blank line before the backticks and grow
-    // the file by a line on every write.
-    if (content.trimRight().isNotEmpty) sb.writeln(content.trimRight());
-    sb.writeln('```');
   }
 
   static ChoiceOption _toChoiceOption(MdOption option) => ChoiceOption(
@@ -203,14 +160,5 @@ class StepFormat {
       null => or,
       final value => throw 'Unexpected step source $key value: $value',
     };
-  }
-
-  static List<TestCase> _readTestCases(String tests) {
-    final lines = tests.splitByLines();
-    if (lines.length % 2 != 0) throw 'Unbalanced input output tests';
-    return [
-      for (var i = 0; i < lines.length; i += 2)
-        TestCase(input: lines[i], output: lines[i + 1]),
-    ];
   }
 }

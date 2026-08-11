@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:path/path.dart';
+import 'package:pluto/data/case_extractor.dart';
 import 'package:pluto/domain/abbreviations.dart';
 import 'package:pluto/domain/course.dart';
 import 'package:pluto/domain/lesson.dart';
@@ -113,12 +114,51 @@ class SourceRepository {
     List<SourceFile> sources,
   ) async {
     final raw = await _readAndRecord(filePath, sources);
+    final Step step;
     try {
-      return const StepFormat().read(raw, position: position);
+      step = const StepFormat().read(raw, position: position);
     } catch (e) {
       print('Failed to parse file `$filePath` with error: \n$e');
       rethrow;
     }
+
+    if (step is CodeStep) {
+      return _enrichCodeStep(step, filePath, sources);
+    }
+    return step;
+  }
+
+  /// A code step's program lives in sibling `.dart` files next to its `.md`:
+  /// `step_NN_starter.dart` (the student's template) and `step_NN_test.dart`
+  /// (the cases, run in collect mode to get `samples`/`tests`). The reference
+  /// solution `step_NN.dart` is a local-only artifact and is not read here.
+  Future<CodeStep> _enrichCodeStep(
+    CodeStep step,
+    String stepPath,
+    List<SourceFile> sources,
+  ) async {
+    final dir = dirname(stepPath);
+    final base = basenameWithoutExtension(stepPath); // e.g. step_04
+    final starterPath = join(dir, '${base}_starter.dart');
+    final testPath = join(dir, '${base}_test.dart');
+
+    final code = File(starterPath).existsSync()
+        ? (await _readAndRecord(starterPath, sources)).trimRight()
+        : '';
+
+    if (!File(testPath).existsSync()) {
+      return step.copyWith(code: code);
+    }
+
+    await _readAndRecord(testPath, sources);
+    final cases = await const CaseExtractor().extract(testPath);
+
+    return step.copyWith(
+      code: code,
+      samples: cases.samples,
+      tests: cases.tests,
+      samplesCount: cases.samples.length,
+    );
   }
 
   Future<Lesson> readLesson(

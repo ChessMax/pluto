@@ -3,32 +3,14 @@ id:
 type: code
 ---
 
-A `code` step asks for a program. Three fences configure it:
+A `code` step asks for a program. It is authored as sibling `.dart` files next
+to this one, so each can be run and checked on its own:
 
-- `samples` — the worked example the student is shown
-- `tests` — what the submission is actually checked against
-- `dart` — the starter template in the editor
-
-Both `samples` and `tests` are line pairs: an input line, then the output
-expected for it. An odd number of lines is an error rather than a
-half-ignored last case.
+- `step_04.dart` — the reference solution: runnable (`dart run step_04.dart`)
+  and submittable to Stepik as-is.
+- `step_04_starter.dart` — the template the student sees in the editor.
+- `step_04_test.dart` — the cases. Run `dart run step_04_test.dart` to check the
+  solution against them locally; pluto reads the same file on push to build the
+  `samples` (shown examples) and `test_cases` (grading) Stepik needs.
 
 Read two numbers and print their sum.
-
-```samples
-2 3
-5
-```
-
-```tests
-10 20
-30
-7 8
-15
-```
-
-```dart
-void main() {
-  // your code here
-}
-```

@@ -201,14 +201,21 @@ final class CodeStep extends QuizStep {
   });
 
   @override
-  CodeStep copyWith({int? id, String? renderedText}) => CodeStep(
+  CodeStep copyWith({
+    int? id,
+    String? renderedText,
+    String? code,
+    List<TestCase>? tests,
+    List<TestCase>? samples,
+    int? samplesCount,
+  }) => CodeStep(
     id: id ?? this.id,
     position: position,
     text: text,
-    code: code,
-    tests: tests,
-    samples: samples,
-    samplesCount: samplesCount,
+    code: code ?? this.code,
+    tests: tests ?? this.tests,
+    samples: samples ?? this.samples,
+    samplesCount: samplesCount ?? this.samplesCount,
     feedbackCorrect: feedbackCorrect,
     feedbackWrong: feedbackWrong,
     label: label,
