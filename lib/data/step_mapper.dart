@@ -90,7 +90,7 @@ JsonObject _sourceToDto(Step step) {
         'is_attachments_enabled': isAttachmentsEnabled,
         'is_html_enabled': isHtmlEnabled,
       },
-    CodeStep(:final tests, :final samplesCount) => {
+    CodeStep(:final tests, :final samplesCount, :final code) => {
       // TODO: when updating? this overrides?
       // required param
       'test_archive': const <int>[],
@@ -103,8 +103,7 @@ JsonObject _sourceToDto(Step step) {
       'code':
           'def generate():\n    return []\n\ndef check(reply, clue):\n    return reply.strip() == clue.strip()',
       // end required param
-      // TODO: allow to change?
-      'templates_data': '::dart\n\n\n\n\n',
+      'templates_data': _templatesData(code),
       'samples_count': samplesCount,
       'test_cases': [
         for (final test in tests) _testCaseToDto(test),
@@ -117,3 +116,12 @@ List<String> _testCaseToDto(TestCase testCase) => [
   testCase.input,
   testCase.output,
 ];
+
+/// Stepik encodes per-language editor templates in one string, each template
+/// preceded by a `::<lang>` marker line and parsed with `^::\s*(lang)\s*$`
+/// (MULTILINE). Only Dart is emitted for now; an empty starter yields an empty
+/// template, matching the previous behaviour.
+///
+/// See `code_templates` in
+/// https://github.com/StepicOrg/stepik-plugins/blob/master/stepic_plugins/quizzes/code/__init__.py
+String _templatesData(String code) => '::dart\n$code\n';
