@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 import 'package:path/path.dart';
+import 'package:pluto/data/code_step_test_runner.dart';
 
 /// Runs each code step's `step_NN_test.dart` locally, the same way an author
 /// would with `dart run` — the cases are checked against the step's reference
@@ -14,42 +15,30 @@ class TestCommand extends Command<void> {
   String get description =>
       "Runs each code step's test file locally (dart run step_NN_test.dart).";
 
-  static final _testFileRegExp = RegExp(r'^step_\d+_test\.dart$');
-
   @override
   Future<void> run() async {
     final courseDir = argResults!.rest.isNotEmpty
         ? argResults!.rest[0]
         : Directory.current.path;
 
-    final sourceDir = Directory(join(courseDir, 'source'));
-    if (!sourceDir.existsSync()) {
+    if (!Directory(join(courseDir, 'source')).existsSync()) {
       throw UsageException('No `source/` directory under: $courseDir', usage);
     }
 
-    final testFiles = <String>[];
-    await for (final entity in sourceDir.list(recursive: true)) {
-      if (entity is File && _testFileRegExp.hasMatch(basename(entity.path))) {
-        testFiles.add(entity.path);
-      }
-    }
-    testFiles.sort();
+    const runner = CodeStepTestRunner();
+    final testFiles = await runner.find(courseDir);
 
     if (testFiles.isEmpty) {
-      print('No code step tests found under ${sourceDir.path}');
+      print('No code step tests found under ${join(courseDir, 'source')}');
       return;
     }
 
     var failed = 0;
     for (final path in testFiles) {
       print('\n▶ ${relative(path, from: courseDir)}');
-      // Inherit stdio so the harness in `_kit.dart` prints each case straight
-      // through; the exit code is what tells us whether the step passed.
-      final process = await Process.start('dart', [
-        'run',
-        path,
-      ], mode: ProcessStartMode.inheritStdio);
-      if (await process.exitCode != 0) failed++;
+      final result = await runner.run(path);
+      stdout.write(result.output);
+      if (!result.passed) failed++;
     }
 
     final passed = testFiles.length - failed;

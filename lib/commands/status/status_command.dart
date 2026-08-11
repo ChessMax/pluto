@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:args/command_runner.dart';
+import 'package:path/path.dart';
+import 'package:pluto/data/code_step_test_runner.dart';
 import 'package:pluto/data/initialize_stepik_client.dart';
 import 'package:pluto/data/source_repository.dart';
 import 'package:pluto/domain/diff.dart';
@@ -16,13 +18,22 @@ class StatusCommand extends Command<void> {
   @override
   String get description => 'Shows course status';
 
-  StatusCommand();
+  StatusCommand() {
+    argParser.addFlag(
+      'skip-tests',
+      negatable: false,
+      help:
+          'Skip running code step tests. Use when a change is cosmetic and '
+          'does not touch a step\'s solution or cases.',
+    );
+  }
 
   @override
   Future<void> run() async {
     final courseDir = argResults!.rest.isNotEmpty
         ? argResults!.rest[0]
         : Directory.current.path;
+    final skipTests = argResults!.flag('skip-tests');
 
     print('Evaluating course status: $courseDir');
 
@@ -94,6 +105,45 @@ class StatusCommand extends Command<void> {
       print('Markers: ${markers.length} found:');
       for (final marker in markers) {
         print('  $marker');
+      }
+    }
+
+    await _reportCodeTests(courseDir, skip: skipTests);
+  }
+
+  /// Runs each code step's test file against its reference solution, so a push
+  /// is not made against a step whose own solution no longer passes. Skipped on
+  /// `--skip-tests` — the reader has already extracted the cases either way, so
+  /// this only adds the (slower) run of each solution.
+  Future<void> _reportCodeTests(String courseDir, {required bool skip}) async {
+    if (skip) {
+      print('Code tests: skipped (--skip-tests)');
+      return;
+    }
+
+    const runner = CodeStepTestRunner();
+    final testFiles = await runner.find(courseDir);
+    if (testFiles.isEmpty) {
+      print('Code tests: none');
+      return;
+    }
+
+    final failures = <CodeStepTestResult>[];
+    for (final path in testFiles) {
+      final result = await runner.run(path);
+      if (!result.passed) failures.add(result);
+    }
+
+    if (failures.isEmpty) {
+      print('Code tests: OK (${testFiles.length} passed)');
+      return;
+    }
+
+    print('Code tests: ${failures.length}/${testFiles.length} failed:');
+    for (final failure in failures) {
+      print('  - ${relative(failure.path, from: courseDir)}');
+      for (final line in failure.output.trim().split('\n')) {
+        print('      $line');
       }
     }
   }
