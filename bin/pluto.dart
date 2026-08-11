@@ -8,6 +8,7 @@ import 'package:pluto/assets/templates/asset_templates.dart';
 import 'package:pluto/commands/add/add_command.dart';
 import 'package:pluto/commands/command.dart';
 import 'package:pluto/commands/copy_command.dart';
+import 'package:pluto/commands/export/export_command.dart';
 import 'package:pluto/commands/export_course_command.dart';
 import 'package:pluto/commands/init/init_command.dart';
 import 'package:pluto/commands/init/init_course_command.dart';
@@ -47,7 +48,8 @@ void main(List<String> arguments) async {
     ..addCommand(AddCommand())
     ..addCommand(PushCommand())
     ..addCommand(StatusCommand())
-    ..addCommand(PreviewCommand());
+    ..addCommand(PreviewCommand())
+    ..addCommand(ExportCommand());
   try {
     await runner.run(arguments);
   } on args.UsageException catch (e) {
