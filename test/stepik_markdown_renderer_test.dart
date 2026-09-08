@@ -193,7 +193,7 @@ void main() {
   });
 
   group('github alerts', () {
-    test('renders as a three-cell table, not a div', () {
+    test('renders as nested tables, not a div', () {
       final html = renderer.render('> [!WARNING]\n> Careful.');
       expect(
         html,
@@ -209,15 +209,24 @@ void main() {
           'width:4px">&nbsp;</td>',
         ),
       );
-      expect(
-        html,
-        contains(
-          '<td style="background-color:#fff8c5; width:12px">&nbsp;</td>',
-        ),
-      );
       expect(html, contains('<td style="background-color:#fff8c5">'));
       expect(html, isNot(contains('<div')));
       expect(html, isNot(contains('markdown-alert')));
+    });
+
+    // Padding is the whole point of the nesting: `cellpadding` applies to every
+    // cell of its table, so on the outer one it would widen the accent bar.
+    test('body sits in an inner table carrying the padding', () {
+      final html = renderer.render('> [!WARNING]\n> Careful.');
+      expect(
+        html,
+        contains(
+          '<table border="0" cellpadding="12" '
+          'cellspacing="0" style="width:100%">',
+        ),
+      );
+      expect(html, isNot(contains('width:12px')));
+      expect('<table'.allMatches(html).length, 2);
     });
 
     test('title is replaced by the localized label, not the english one', () {

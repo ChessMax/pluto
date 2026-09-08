@@ -31,7 +31,7 @@ class PreviewPage {
         _stepTabs(lesson, stepNumber),
         '<div class="card">',
         _diagnostics(step, course.config),
-        _stepBody(step),
+        _stepBody(step, lesson),
         '</div>',
         _pager(index, lesson, stepNumber),
         '</div></div>',
@@ -179,8 +179,8 @@ class PreviewPage {
     FreeAnswerStep() => '&#9998;',
   };
 
-  String _stepBody(Step step) {
-    final text = step.renderedText ?? '';
+  String _stepBody(Step step, PreviewLesson lesson) {
+    final text = _localizeAssets(step.renderedText ?? '', lesson);
 
     return switch (step) {
       TextStep() => text,
@@ -340,6 +340,47 @@ class PreviewPage {
         '${previous != null ? '<a href="$previous">&larr; Previous</a>' : '<span>&larr; Previous</span>'}'
         '${next != null ? '<a href="$next">Next &rarr;</a>' : '<span>Next &rarr;</span>'}'
         '</div>';
+  }
+
+  static final _imgSrc = RegExp(
+    r'(<img\b[^>]*?\bsrc=")([^"]*)(")',
+    caseSensitive: false,
+  );
+
+  /// Rewrites a step's relative image `src`s to the preview's `/__asset/` route
+  /// so images sitting next to the step's `.md` are served. Remote and absolute
+  /// URLs are left alone: they already resolve on their own.
+  String _localizeAssets(String html, PreviewLesson lesson) {
+    return html.replaceAllMapped(_imgSrc, (match) {
+      final url = _assetUrl(match[2]!, lesson);
+      return '${match[1]}${url ?? match[2]}${match[3]}';
+    });
+  }
+
+  String? _assetUrl(String src, PreviewLesson lesson) {
+    if (src.isEmpty) return null;
+
+    final lower = src.toLowerCase();
+    if (lower.startsWith('http://') ||
+        lower.startsWith('https://') ||
+        lower.startsWith('//') ||
+        lower.startsWith('data:') ||
+        lower.startsWith('/')) {
+      return null;
+    }
+
+    // A leading `./` is authoring convention, not a path segment; anything else
+    // (including a `..` that would escape the unit dir) is passed through for
+    // the server's own guard to reject.
+    final relative = src.startsWith('./') ? src.substring(2) : src;
+    final segments = relative
+        .split('/')
+        .where((segment) => segment.isNotEmpty);
+
+    final path = ['__asset', ...lesson.sourceDirSegments, ...segments]
+        .map(Uri.encodeComponent)
+        .join('/');
+    return '/$path';
   }
 
   String _escape(String value) => const HtmlEscape().convert(value);

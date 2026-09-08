@@ -121,6 +121,7 @@ class PreviewServer {
     return switch (segments) {
       ['__reload'] => _serveEvents(request),
       ['assets', 'preview.css'] => _serveCss(request),
+      ['__asset', ...final rest] => _serveAsset(request, rest),
       [] => _serveEntry(request),
       ['lesson', final lessonId, 'step', final step] => _serveStep(
         request,
@@ -152,6 +153,45 @@ class PreviewServer {
   Future<void> _serveCss(HttpRequest request) async {
     await _send(request, PreviewAssets.css, contentType: 'text/css');
   }
+
+  /// Serves a file from under `source/`, so a step's local images (referenced
+  /// relative to its `.md`) render in the preview. The whole tree is served
+  /// rather than tracking which files each step references; the guard keeps the
+  /// route from reaching outside `source/`.
+  Future<void> _serveAsset(HttpRequest request, List<String> segments) async {
+    final sourceDir = _sourceDir;
+    final target = normalize(joinAll([sourceDir, ...segments]));
+
+    if (!isWithin(sourceDir, target)) {
+      await _serveNotFound(request);
+      return;
+    }
+
+    final file = File(target);
+    if (!file.existsSync()) {
+      await _serveNotFound(request);
+      return;
+    }
+
+    final response = request.response
+      ..statusCode = HttpStatus.ok
+      ..headers.set(HttpHeaders.contentTypeHeader, _contentTypeOf(target))
+      ..headers.set(HttpHeaders.cacheControlHeader, 'no-store')
+      ..add(await file.readAsBytes());
+    await response.close();
+  }
+
+  String _contentTypeOf(String path) => switch (extension(path).toLowerCase()) {
+    '.png' => 'image/png',
+    '.jpg' || '.jpeg' => 'image/jpeg',
+    '.gif' => 'image/gif',
+    '.svg' => 'image/svg+xml',
+    '.webp' => 'image/webp',
+    '.bmp' => 'image/bmp',
+    '.ico' => 'image/x-icon',
+    '.avif' => 'image/avif',
+    _ => 'application/octet-stream',
+  };
 
   Future<void> _serveEntry(HttpRequest request) async {
     switch (_snapshot) {

@@ -39,6 +39,16 @@ class PreviewLesson {
 
   /// Canonical URL of [step] (1-based), matching Stepik's own URL shape.
   String urlOfStep(int step) => '/lesson/$lessonId/step/$step?unit=$unitId';
+
+  /// The directory holding this lesson's step sources, relative to `source/`,
+  /// as path segments. A step's local image references resolve against it. The
+  /// names mirror the zero-padding `SourceRepository` writes.
+  List<String> get sourceDirSegments => [
+    'section_${_pad(section.position)}',
+    'unit_${_pad(unit.position)}',
+  ];
+
+  static String _pad(int position) => position.toString().padLeft(2, '0');
 }
 
 /// A course flattened into Stepik-style addressable lessons.
