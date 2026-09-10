@@ -176,6 +176,42 @@ answers never show up in the question. Rules:
 An unindented non-option line inside the section is an error, not silently
 dropped text.
 
+### `matching`
+
+```md
+---
+id: null
+type: matching
+preserve_firsts_order: false   # default false — Stepik shuffles the left column too
+---
+
+Match each Dart type to its literal.
+
+## pairs
+
+- `int` = `42`
+- `String` = `'hi'`
+- `bool` = `true`
+- `List<int>` =
+```
+
+The student pairs each left item with its right one. Stepik shuffles the right
+column, so the order you write the pairs in **is** the correct answer;
+`preserve_firsts_order: true` keeps the left column fixed too. The quiz is always
+a bijection — the two columns are the same length, so there are no unmatched
+distractors, only blank positions.
+
+Like `## options`, the `## pairs` section is lifted out of the body before
+rendering. Rules:
+
+- One pair per `-` item, split on the **first** ` = ` (space, equals, space).
+- The left side is required; the right side may be empty (`- item =`) for a
+  **blank** position. Stepik treats all blanks as interchangeable when grading.
+- A literal ` = ` in the text is escaped as `\=` (e.g. `- 2 + 2 \= = four`).
+- Pair text is sent as written — Markdown in it is **not** rendered (the same as
+  `## options` text today).
+- The section ends at the next `##` heading, or at end of file.
+
 ### `code`
 
 ````md

@@ -4,6 +4,7 @@ import 'package:pluto/md/front_matter.dart';
 import 'package:pluto/md/md_document.dart';
 import 'package:pluto/md/md_parser.dart';
 import 'package:pluto/md/options_parser.dart';
+import 'package:pluto/md/pairs_parser.dart';
 
 /// The `step_NN.md` format: front matter, the author's markdown, and — by step
 /// type — a `## options` section or `samples`/`tests`/`dart` fences.
@@ -19,6 +20,7 @@ class StepFormat {
   static const _typeFields = <String, Object?>{
     'is_always_correct': FrontMatter.absent,
     'preserve_order': FrontMatter.absent,
+    'preserve_firsts_order': FrontMatter.absent,
     'is_html_enabled': FrontMatter.absent,
     'manual_scoring': FrontMatter.absent,
     'is_attachments_enabled': FrontMatter.absent,
@@ -34,6 +36,9 @@ class StepFormat {
     /// The `## options` section, lifted out of the body so the answers are not
     /// rendered as part of the question.
     final choice = const OptionsParser().parse(md.content.trim());
+
+    /// The `## pairs` section, lifted out the same way for matching steps.
+    final matching = const PairsParser().parse(md.content.trim());
 
     return switch (fm['type']) {
       'text' => TextStep(
@@ -66,6 +71,14 @@ class StepFormat {
         samples: const [],
         samplesCount: 0,
       ),
+      'matching' => MatchingStep(
+        id: id,
+        position: position,
+        text: matching.content,
+        label: label,
+        preserveFirstsOrder: _bool(fm, 'preserve_firsts_order', or: false),
+        pairs: matching.pairs?.map(_toMatchPair).toList() ?? const [],
+      ),
       'free_answer' => FreeAnswerStep(
         id: id,
         position: position,
@@ -90,6 +103,7 @@ class StepFormat {
         CodeStep() => 'code',
         ChoiceStep(:final isMultipleChoice) =>
           isMultipleChoice ? 'multiple_choice' : 'single_choice',
+        MatchingStep() => 'matching',
         FreeAnswerStep() => 'free_answer',
       },
       ..._typeFields,
@@ -99,6 +113,9 @@ class StepFormat {
           'is_always_correct': step.isAlwaysCorrect,
           'preserve_order': step.preserveOrder,
           'is_html_enabled': step.isHtmlEnabled,
+        },
+        MatchingStep() => {
+          'preserve_firsts_order': step.preserveFirstsOrder,
         },
         FreeAnswerStep() => {
           'manual_scoring': step.manualScoring,
@@ -123,6 +140,18 @@ class StepFormat {
       // body is prose only.
       case CodeStep():
         break;
+      case MatchingStep(:final pairs):
+        sb.writeln();
+        sb.writeln('## pairs');
+        sb.writeln();
+        for (final pair in pairs) {
+          final second = _escapePair(pair.second);
+          sb.writeln(
+            second.isEmpty
+                ? '- ${_escapePair(pair.first)} ='
+                : '- ${_escapePair(pair.first)} = $second',
+          );
+        }
       case ChoiceStep(:final options):
         sb.writeln();
         sb.writeln('## options');
@@ -152,6 +181,17 @@ class StepFormat {
     feedback: option.feedback,
     isCorrect: option.isCorrect,
   );
+
+  static MatchPair _toMatchPair(MdPair pair) =>
+      MatchPair(first: pair.first, second: pair.second);
+
+  /// Escapes a ` = ` that would otherwise read as the pair separator, so a
+  /// pair whose text contains an equals sign round-trips. Mirrors the `\=`
+  /// unescaping in [PairsParser].
+  static final _separatorRegExp = RegExp(r'(?<=[ \t])=');
+
+  static String _escapePair(String value) =>
+      value.replaceAll(_separatorRegExp, r'\=');
 
   static bool _bool(dynamic frontMatter, String key, {required bool or}) {
     return switch (frontMatter[key]) {

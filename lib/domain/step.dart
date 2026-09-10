@@ -165,6 +165,45 @@ final class FreeAnswerStep extends QuizStep {
   );
 }
 
+class MatchPair {
+  final String first;
+
+  final String second;
+
+  const MatchPair({required this.first, required this.second});
+}
+
+final class MatchingStep extends QuizStep {
+  final bool preserveFirstsOrder;
+
+  final List<MatchPair> pairs;
+
+  const MatchingStep({
+    required super.id,
+    required super.position,
+    required super.text,
+    required this.preserveFirstsOrder,
+    required this.pairs,
+    super.feedbackCorrect,
+    super.feedbackWrong,
+    super.label,
+    super.renderedText,
+  });
+
+  @override
+  MatchingStep copyWith({int? id, String? renderedText}) => MatchingStep(
+    id: id ?? this.id,
+    position: position,
+    text: text,
+    preserveFirstsOrder: preserveFirstsOrder,
+    pairs: pairs,
+    feedbackCorrect: feedbackCorrect,
+    feedbackWrong: feedbackWrong,
+    label: label,
+    renderedText: renderedText ?? this.renderedText,
+  );
+}
+
 class TestCase {
   final String input;
 

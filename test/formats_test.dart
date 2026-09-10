@@ -82,6 +82,34 @@ void main() {
       expectStable(step);
     });
 
+    test('Should round trip a matching step', () {
+      const step = MatchingStep(
+        id: 5,
+        position: 2,
+        text: 'Match the animal to its sound.',
+        label: 'sounds',
+        preserveFirstsOrder: true,
+        pairs: [
+          MatchPair(first: 'Dog', second: 'Woof'),
+          MatchPair(first: 'Cat', second: 'Meow'),
+          // A blank second: an interchangeable empty position.
+          MatchPair(first: 'Fish', second: ''),
+          // An equals sign in the text must survive the ` = ` separator.
+          MatchPair(first: '2 + 2', second: '= 4'),
+        ],
+      );
+
+      final read = roundTrip(step) as MatchingStep;
+
+      expect(read.id, 5);
+      expect(read.label, 'sounds');
+      expect(read.preserveFirstsOrder, isTrue);
+      expect(read.text, 'Match the animal to its sound.');
+      expect(read.pairs.map((p) => p.first), ['Dog', 'Cat', 'Fish', '2 + 2']);
+      expect(read.pairs.map((p) => p.second), ['Woof', 'Meow', '', '= 4']);
+      expectStable(step);
+    });
+
     test('Should round trip a code step', () {
       // A code step's program and cases live in sibling `.dart` files, not in
       // the `.md`; the format owns only prose, label and id. `SourceRepository`

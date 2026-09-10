@@ -24,6 +24,7 @@ JsonObject _blockToDto(Step step) {
     'name': switch (step) {
       TextStep() => 'text',
       ChoiceStep() => 'choice',
+      MatchingStep() => 'matching',
       CodeStep() => 'code',
       FreeAnswerStep() => 'free-answer',
     },
@@ -40,6 +41,7 @@ JsonObject _blockToDto(Step step) {
 JsonObject _optionsToDto(Step step) {
   return switch (step) {
     TextStep() => const {},
+    MatchingStep() => const {},
     FreeAnswerStep() => const {},
     ChoiceStep(:final isMultipleChoice) => {
       'is_multiple_choice': isMultipleChoice,
@@ -80,6 +82,16 @@ JsonObject _sourceToDto(Step step) {
         // required params
         'is_options_feedback': false,
       },
+    MatchingStep(:final preserveFirstsOrder, :final pairs) => {
+      'preserve_firsts_order': preserveFirstsOrder,
+      'pairs': [
+        for (final pair in pairs)
+          {
+            'first': pair.first,
+            'second': pair.second,
+          },
+      ],
+    },
     FreeAnswerStep(
       :final manualScoring,
       :final isAttachmentsEnabled,

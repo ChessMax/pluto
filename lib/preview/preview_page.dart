@@ -176,6 +176,7 @@ class PreviewPage {
     CodeStep() => '{}',
     ChoiceStep(:final isMultipleChoice) =>
       isMultipleChoice ? '&#9745;' : '&#9673;',
+    MatchingStep() => '&#8644;',
     FreeAnswerStep() => '&#9998;',
   };
 
@@ -191,6 +192,7 @@ class PreviewPage {
             '</div>',
       ChoiceStep(:final options, :final isMultipleChoice) =>
         '$text${_choices(options, isMultipleChoice)}',
+      MatchingStep(:final pairs) => '$text${_matching(pairs)}',
       FreeAnswerStep() =>
         '$text<div class="quiz">'
             '<div class="quiz-title">Free answer</div>'
@@ -220,6 +222,27 @@ class PreviewPage {
         '${hasFeedback ? '<span class="feedback">${_escape(feedback)}</span>' : ''}'
         '</span>'
         '${option.isCorrect ? '<span class="mark">&#10003;</span>' : ''}'
+        '</div>',
+      );
+    }
+
+    buffer.write('</div>');
+    return buffer.toString();
+  }
+
+  /// Renders the matching pairs as two aligned columns, the way an author reads
+  /// them; Stepik shuffles the right column for the student.
+  String _matching(List<MatchPair> pairs) {
+    final buffer = StringBuffer('<div class="quiz">')
+      ..write('<div class="quiz-title">Match the pairs</div>');
+
+    for (final pair in pairs) {
+      final second = pair.second.trim();
+      buffer.write(
+        '<div class="option">'
+        '<span>${_escape(pair.first)}</span>'
+        '<span class="mark">&#8644;</span>'
+        '<span>${second.isEmpty ? '&mdash;' : _escape(second)}</span>'
         '</div>',
       );
     }
@@ -373,13 +396,13 @@ class PreviewPage {
     // (including a `..` that would escape the unit dir) is passed through for
     // the server's own guard to reject.
     final relative = src.startsWith('./') ? src.substring(2) : src;
-    final segments = relative
-        .split('/')
-        .where((segment) => segment.isNotEmpty);
+    final segments = relative.split('/').where((segment) => segment.isNotEmpty);
 
-    final path = ['__asset', ...lesson.sourceDirSegments, ...segments]
-        .map(Uri.encodeComponent)
-        .join('/');
+    final path = [
+      '__asset',
+      ...lesson.sourceDirSegments,
+      ...segments,
+    ].map(Uri.encodeComponent).join('/');
     return '/$path';
   }
 
