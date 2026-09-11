@@ -51,7 +51,13 @@ void main() {
     expect(() => parse('## pairs\n\n- Dog Woof\n'), throwsA(isA<String>()));
   });
 
-  test('Should reject a pair with an empty left side', () {
-    expect(() => parse('## pairs\n\n- = Woof\n'), throwsA(isA<String>()));
+  test('Should read an empty first as a blank position', () {
+    final result = parse('## pairs\n\n- = Woof\n- Cat = Meow\n');
+    expect(result.pairs?[0].first, '');
+    expect(result.pairs?[0].second, 'Woof');
+  });
+
+  test('Should reject a pair empty on both sides', () {
+    expect(() => parse('## pairs\n\n- =\n'), throwsA(isA<String>()));
   });
 }

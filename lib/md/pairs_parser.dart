@@ -17,9 +17,10 @@ class MdPairs {
 class PairsParser {
   static final _headerRegExp = RegExp(r'^##[ \t]+pairs[ \t]*$');
   static final _otherHeaderRegExp = RegExp(r'^##[^#]');
-  // Splits on the first ` = `, or a trailing ` =` (blank second). The escape
-  // `\=` is not a separator; it is unescaped afterwards.
-  static final _separatorRegExp = RegExp(r'(?<!\\)[ \t]+=([ \t]+|[ \t]*$)');
+  // Splits on the first ` = `, a leading `= ` (blank first), or a trailing ` =`
+  // (blank second). The escape `\=` is not a separator; it is unescaped after.
+  static final _separatorRegExp =
+      RegExp(r'(?<!\\)(?:^|[ \t]+)=([ \t]+|[ \t]*$)');
   static final _itemRegExp = RegExp(r'^-[ \t]+(.*)$');
 
   const PairsParser();
@@ -77,9 +78,9 @@ class PairsParser {
       final first = _unescape(rest.substring(0, separator.start).trim());
       final second = _unescape(rest.substring(separator.end).trim());
 
-      if (first.isEmpty) {
-        throw 'Pair on line $number has an empty left side: `$line`. '
-            'Stepik matching needs a left item for every row.';
+      if (first.isEmpty && second.isEmpty) {
+        throw 'Pair on line $number is empty on both sides: `$line`. '
+            'At least one side must have text.';
       }
 
       pairs.add(MdPair(first: first, second: second));

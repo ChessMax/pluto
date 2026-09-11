@@ -145,12 +145,10 @@ class StepFormat {
         sb.writeln('## pairs');
         sb.writeln();
         for (final pair in pairs) {
+          final first = _escapePair(pair.first);
           final second = _escapePair(pair.second);
-          sb.writeln(
-            second.isEmpty
-                ? '- ${_escapePair(pair.first)} ='
-                : '- ${_escapePair(pair.first)} = $second',
-          );
+          final left = first.isEmpty ? '-' : '- $first';
+          sb.writeln(second.isEmpty ? '$left =' : '$left = $second');
         }
       case ChoiceStep(:final options):
         sb.writeln();
