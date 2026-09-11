@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:analyzer/dart/ast/token.dart';
@@ -64,29 +65,29 @@ void main(List<String> arguments) async {
   }
 
   return;
-  final c = await const SourceRepository().readCourse(
-    join('.', 'my_second_course'),
-  );
-  print('Course.id: ${c.id}');
-  print('Course.title: ${c.title}');
-  print('Course.desc: ${c.description}');
-
-  await const SourceRepository().writeCourse(c, join('.', 'my_third_course'));
-
-  return;
+  // final c = await const SourceRepository().readCourse(
+  //   join('.', 'my_second_course'),
+  // );
+  // print('Course.id: ${c.id}');
+  // print('Course.title: ${c.title}');
+  // print('Course.desc: ${c.description}');
   //
-  final commandName = arguments.first;
-  for (final command in _commands) {
-    if (command.name == commandName) {
-      if (command is InitCourseCommand) {
-        // await command.execute(arguments[1]);
-      } else if (command is VersionCommand) {
-        await command.execute();
-      }
-    }
-  }
-
-  return;
+  // await const SourceRepository().writeCourse(c, join('.', 'my_third_course'));
+  //
+  // return;
+  //
+  // final commandName = arguments.first;
+  // for (final command in _commands) {
+  //   if (command.name == commandName) {
+  //     if (command is InitCourseCommand) {
+  //       // await command.execute(arguments[1]);
+  //     } else if (command is VersionCommand) {
+  //       await command.execute();
+  //     }
+  //   }
+  // }
+  //
+  // return;
 
   final r = await initializeStepikClient();
 
@@ -99,7 +100,7 @@ void main(List<String> arguments) async {
   //
   // return;
 
-  await ExportCourseCommand(api: rawApi, format: .md).execute(134733);
+  // await ExportCourseCommand(api: rawApi, format: .md).execute(134733);
   return;
 
   // await ListCommand(api: api).execute();

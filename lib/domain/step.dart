@@ -261,3 +261,33 @@ final class CodeStep extends QuizStep {
     renderedText: renderedText ?? this.renderedText,
   );
 }
+
+final class ParsonsStep extends QuizStep {
+  final String code;
+  final String? language;
+
+  const ParsonsStep({
+    required super.id,
+    required super.position,
+    required super.text,
+    required this.code,
+    this.language,
+    super.feedbackCorrect,
+    super.feedbackWrong,
+    super.label,
+    super.renderedText,
+  });
+
+  @override
+  ParsonsStep copyWith({int? id, String? renderedText}) => ParsonsStep(
+    id: id ?? this.id,
+    position: position,
+    text: text,
+    code: code,
+    language: language,
+    feedbackCorrect: feedbackCorrect,
+    feedbackWrong: feedbackWrong,
+    label: label,
+    renderedText: renderedText ?? this.renderedText,
+  );
+}

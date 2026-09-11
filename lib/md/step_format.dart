@@ -1,5 +1,6 @@
 import 'package:pluto/domain/step.dart';
 import 'package:pluto/extensions/string_extensions.dart';
+import 'package:pluto/md/code_section_parser.dart';
 import 'package:pluto/md/front_matter.dart';
 import 'package:pluto/md/md_document.dart';
 import 'package:pluto/md/md_parser.dart';
@@ -39,6 +40,9 @@ class StepFormat {
 
     /// The `## pairs` section, lifted out the same way for matching steps.
     final matching = const PairsParser().parse(md.content.trim());
+
+    /// The `## code` section, lifted out the same way for Parsons steps.
+    final parsons = const CodeSectionParser().parse(md.content.trim());
 
     return switch (fm['type']) {
       'text' => TextStep(
@@ -88,6 +92,14 @@ class StepFormat {
         isAttachmentsEnabled: _bool(fm, 'is_attachments_enabled', or: false),
         isHtmlEnabled: _bool(fm, 'is_html_enabled', or: true),
       ),
+      'parsons' => ParsonsStep(
+        id: id,
+        position: position,
+        text: parsons.content,
+        label: label,
+        code: parsons.code ?? '',
+        language: parsons.language,
+      ),
       _ => throw 'Unexpected step source type: ${fm['type']}',
     };
   }
@@ -105,10 +117,11 @@ class StepFormat {
           isMultipleChoice ? 'multiple_choice' : 'single_choice',
         MatchingStep() => 'matching',
         FreeAnswerStep() => 'free_answer',
+        ParsonsStep() => 'parsons',
       },
       ..._typeFields,
       ...switch (step) {
-        TextStep() || CodeStep() => const <String, Object?>{},
+        TextStep() || CodeStep() || ParsonsStep() => const <String, Object?>{},
         ChoiceStep() => {
           'is_always_correct': step.isAlwaysCorrect,
           'preserve_order': step.preserveOrder,
@@ -140,6 +153,15 @@ class StepFormat {
       // body is prose only.
       case CodeStep():
         break;
+      case ParsonsStep(:final code, :final language):
+        sb.writeln();
+        sb.writeln('## code');
+        sb.writeln();
+        sb.writeln('```${language ?? ''}');
+        for (final line in code.splitByLines()) {
+          sb.writeln(line);
+        }
+        sb.writeln('```');
       case MatchingStep(:final pairs):
         sb.writeln();
         sb.writeln('## pairs');

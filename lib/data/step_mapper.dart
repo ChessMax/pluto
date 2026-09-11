@@ -27,6 +27,7 @@ JsonObject _blockToDto(Step step) {
       MatchingStep() => 'matching',
       CodeStep() => 'code',
       FreeAnswerStep() => 'free-answer',
+      ParsonsStep() => 'parsons',
     },
     'text': step.renderedText ?? (throw 'Rendered text is expected'),
     if (step is QuizStep && step.feedbackCorrect?.isNotEmpty == true)
@@ -43,6 +44,7 @@ JsonObject _optionsToDto(Step step) {
     TextStep() => const {},
     MatchingStep() => const {},
     FreeAnswerStep() => const {},
+    ParsonsStep(:final language) => {'language': language ?? ''},
     ChoiceStep(:final isMultipleChoice) => {
       'is_multiple_choice': isMultipleChoice,
     },
@@ -92,6 +94,12 @@ JsonObject _sourceToDto(Step step) {
           },
       ],
     },
+    ParsonsStep(:final code, :final language) => {
+      'lines': _parsonsLines(code),
+      // Stepik's fixed display width for one indent level; not authored.
+      'indent': 4,
+      'language': language ?? '',
+    },
     FreeAnswerStep(
       :final manualScoring,
       :final isAttachmentsEnabled,
@@ -128,6 +136,52 @@ List<String> _testCaseToDto(TestCase testCase) => [
   testCase.input,
   testCase.output,
 ];
+
+List<JsonObject> _parsonsLines(String code) {
+  final lines = code.split('\n');
+  while (lines.isNotEmpty && lines.last.trim().isEmpty) {
+    lines.removeLast();
+  }
+
+  final indents = [
+    for (final line in lines)
+      if (line.trim().isNotEmpty) _leadingSpaces(line),
+  ];
+  final unit = indents.where((i) => i > 0).fold<int>(0, (min, i) {
+    return min == 0 || i < min ? i : min;
+  });
+
+  return [
+    for (final line in lines)
+      {
+        'text': line.trimLeft(),
+        'level': line.trim().isEmpty ? 0 : _level(_leadingSpaces(line), unit),
+      },
+  ];
+}
+
+int _leadingSpaces(String line) {
+  var count = 0;
+  for (final unit in line.codeUnits) {
+    if (unit == 0x20) {
+      count++;
+    } else if (unit == 0x09) {
+      throw 'Parsons code must be indented with spaces, not tabs: `$line`.';
+    } else {
+      break;
+    }
+  }
+  return count;
+}
+
+int _level(int spaces, int unit) {
+  if (unit == 0 || spaces == 0) return 0;
+  if (spaces % unit != 0) {
+    throw 'Parsons line indent of $spaces is not a multiple of the $unit-space '
+        'unit; keep nesting regular and avoid wrapped lines.';
+  }
+  return spaces ~/ unit;
+}
 
 /// Stepik encodes per-language editor templates in one string, each template
 /// preceded by a `::<lang>` marker line and parsed with `^::\s*(lang)\s*$`

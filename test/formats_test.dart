@@ -136,6 +136,26 @@ void main() {
       expect(read.samples, isEmpty);
     });
 
+    test('Should round trip a parsons step', () {
+      const step = ParsonsStep(
+        id: 8,
+        position: 4,
+        text: 'Arrange the lines into a valid program.',
+        label: 'hello',
+        language: 'dart',
+        code: "void main() {\n  print('Hello, World!');\n}",
+      );
+
+      final read = roundTrip(step) as ParsonsStep;
+
+      expect(read.id, 8);
+      expect(read.label, 'hello');
+      expect(read.language, 'dart');
+      expect(read.text, 'Arrange the lines into a valid program.');
+      expect(read.code, "void main() {\n  print('Hello, World!');\n}");
+      expectStable(step);
+    });
+
     test('Should round trip a free answer step', () {
       const step = FreeAnswerStep(
         id: null,

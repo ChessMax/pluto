@@ -178,6 +178,7 @@ class PreviewPage {
       isMultipleChoice ? '&#9745;' : '&#9673;',
     MatchingStep() => '&#8644;',
     FreeAnswerStep() => '&#9998;',
+    ParsonsStep() => '&#8645;',
   };
 
   String _stepBody(Step step, PreviewLesson lesson) {
@@ -193,6 +194,11 @@ class PreviewPage {
       ChoiceStep(:final options, :final isMultipleChoice) =>
         '$text${_choices(options, isMultipleChoice)}',
       MatchingStep(:final pairs) => '$text${_matching(pairs)}',
+      ParsonsStep(:final code) =>
+        '$text<div class="quiz">'
+            '<div class="quiz-title">Parsons — arrange the lines</div>'
+            '<pre><code>${_escape(code)}</code></pre>'
+            '</div>',
       FreeAnswerStep() =>
         '$text<div class="quiz">'
             '<div class="quiz-title">Free answer</div>'
