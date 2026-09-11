@@ -12,6 +12,7 @@ import 'package:pluto/commands/export/export_command.dart';
 import 'package:pluto/commands/export_course_command.dart';
 import 'package:pluto/commands/init/init_command.dart';
 import 'package:pluto/commands/init/init_course_command.dart';
+import 'package:pluto/commands/move/move_command.dart';
 import 'package:pluto/commands/preview/preview_command.dart';
 import 'package:pluto/commands/push/push_command.dart';
 import 'package:pluto/commands/status/status_command.dart';
@@ -49,6 +50,7 @@ void main(List<String> arguments) async {
         ..addCommand(InitCommand())
         ..addCommand(StepikCommand())
         ..addCommand(AddCommand())
+        ..addCommand(MoveCommand())
         ..addCommand(PushCommand())
         ..addCommand(StatusCommand())
         ..addCommand(PreviewCommand())

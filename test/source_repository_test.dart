@@ -330,4 +330,81 @@ Which is the capital?
       expect(unitFile('step_02.md'), contains('Appended.'));
     });
   });
+
+  group('moveStep', () {
+    late String unitDir;
+
+    setUp(() {
+      unitDir = join(dir.path, 'source', 'section_01', 'unit_01');
+      Directory(unitDir).createSync(recursive: true);
+    });
+
+    String unitFile(String name) =>
+        File(join(unitDir, name)).readAsStringSync();
+
+    bool unitHas(String name) => File(join(unitDir, name)).existsSync();
+
+    void writeStepFile(String name, String content) =>
+        File(join(unitDir, name)).writeAsStringSync(content);
+
+    Future<void> move({required int from, required int to}) =>
+        const SourceRepository().moveStep(
+          dir.path,
+          sectionPosition: 1,
+          unitPosition: 1,
+          from: from,
+          to: to,
+        );
+
+    test('Moves a step earlier, shifting the ones in between down', () async {
+      writeStepFile('step_01.md', 'one');
+      writeStepFile('step_02.md', 'two');
+      writeStepFile('step_03.md', 'three');
+      writeStepFile('step_04.md', 'four');
+
+      await move(from: 4, to: 2);
+
+      expect(unitFile('step_01.md'), 'one');
+      expect(unitFile('step_02.md'), 'four');
+      expect(unitFile('step_03.md'), 'two');
+      expect(unitFile('step_04.md'), 'three');
+    });
+
+    test('Moves a step later, shifting the ones in between up', () async {
+      writeStepFile('step_01.md', 'one');
+      writeStepFile('step_02.md', 'two');
+      writeStepFile('step_03.md', 'three');
+      writeStepFile('step_04.md', 'four');
+
+      await move(from: 1, to: 3);
+
+      expect(unitFile('step_01.md'), 'two');
+      expect(unitFile('step_02.md'), 'three');
+      expect(unitFile('step_03.md'), 'one');
+      expect(unitFile('step_04.md'), 'four');
+    });
+
+    test('Carries a code step\'s .dart siblings and leaves no .moving', () async {
+      writeStepFile('step_01.md', 'one');
+      writeStepFile('step_02.md', 'two');
+      writeStepFile('step_03.md', 'code step');
+      writeStepFile('step_03.dart', 'solution');
+      writeStepFile('step_03_starter.dart', 'starter');
+      writeStepFile('step_03_test.dart', 'cases');
+
+      await move(from: 3, to: 1);
+
+      expect(unitFile('step_01.md'), 'code step');
+      expect(unitFile('step_01.dart'), 'solution');
+      expect(unitFile('step_01_starter.dart'), 'starter');
+      expect(unitFile('step_01_test.dart'), 'cases');
+      expect(unitFile('step_02.md'), 'one');
+      expect(unitFile('step_03.md'), 'two');
+      expect(unitHas('step_03.dart'), isFalse);
+      expect(
+        Directory(unitDir).listSync().where((e) => e.path.endsWith('.moving')),
+        isEmpty,
+      );
+    });
+  });
 }

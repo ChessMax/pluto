@@ -138,7 +138,10 @@ class SourceRepository {
     String stepPath,
     List<SourceFile> sources,
   ) async {
-    final files = StepFiles(unitDir: dirname(stepPath), position: step.position);
+    final files = StepFiles(
+      unitDir: dirname(stepPath),
+      position: step.position,
+    );
 
     final code = File(files.starter).existsSync()
         ? (await _readAndRecord(files.starter, sources)).trimRight()
@@ -315,7 +318,7 @@ class SourceRepository {
     await _writeIfAbsent(files.test, testTemplate);
   }
 
-Future<void> insertStep(
+  Future<void> insertStep(
     Step step,
     String courseDir, {
     required int sectionPosition,
@@ -326,7 +329,7 @@ Future<void> insertStep(
     await writeStep(step, unitDir);
   }
 
-Future<void> _openStepSlot(String unitDir, int position) async {
+  Future<void> _openStepSlot(String unitDir, int position) async {
     final positions = <int>[];
     for (final entity in Directory(unitDir).listSync()) {
       final existing = StepFiles.positionOf(entity.path);
@@ -338,6 +341,54 @@ Future<void> _openStepSlot(String unitDir, int position) async {
       await StepFiles(unitDir: unitDir, position: existing).renameTo(
         existing + 1,
       );
+    }
+  }
+
+  Future<void> moveStep(
+    String courseDir, {
+    required int sectionPosition,
+    required int unitPosition,
+    required int from,
+    required int to,
+  }) async {
+    if (from == to) return;
+    final unitDir = _unitDir(courseDir, sectionPosition, unitPosition);
+    final moving = StepFiles(unitDir: unitDir, position: from);
+
+    await _parkStep(moving);
+
+    if (from < to) {
+      for (var position = from + 1; position <= to; ++position) {
+        await StepFiles(unitDir: unitDir, position: position).renameTo(
+          position - 1,
+        );
+      }
+    } else {
+      for (var position = from - 1; position >= to; --position) {
+        await StepFiles(unitDir: unitDir, position: position).renameTo(
+          position + 1,
+        );
+      }
+    }
+
+    await _unparkStep(moving, StepFiles(unitDir: unitDir, position: to));
+  }
+
+  static const _parkSuffix = '.moving';
+
+  Future<void> _parkStep(StepFiles step) async {
+    for (final path in step.all) {
+      final file = File(path);
+      if (file.existsSync()) await file.rename('$path$_parkSuffix');
+    }
+  }
+
+  Future<void> _unparkStep(StepFiles from, StepFiles to) async {
+    final fromPaths = from.all;
+    final toPaths = to.all;
+    for (var i = 0; i < fromPaths.length; ++i) {
+      final parked = File('${fromPaths[i]}$_parkSuffix');
+      if (parked.existsSync()) await parked.rename(toPaths[i]);
     }
   }
 
