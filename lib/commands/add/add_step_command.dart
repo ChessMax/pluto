@@ -23,6 +23,13 @@ abstract class AddStepCommand extends Command<void> {
         abbr: 'u',
         help: 'Unit number within the section; defaults to the last unit',
       )
+      ..addOption(
+        'at',
+        abbr: 'a',
+        help:
+            'Position (1-based) to insert the step at, shifting later steps '
+            'down; defaults to appending at the end',
+      )
       ..addOption('text', abbr: 't', help: 'Step text');
     registerExtraArgs(argParser);
   }
@@ -91,6 +98,21 @@ abstract class AddStepCommand extends Command<void> {
     };
   }
 
+  /// Where the new step lands: `--at` if given (1-based, at most one past the
+  /// last step), otherwise the end.
+  int _resolvePosition(Lesson lesson) {
+    final append = lesson.steps.length + 1;
+    return switch (_optionalPosition('at')) {
+      null => append,
+      final at when at <= append => at,
+      final at => throw UsageException(
+        'Cannot insert at $at: the lesson has ${lesson.steps.length} steps, '
+        'so --at must be between 1 and $append.',
+        usage,
+      ),
+    };
+  }
+
   @override
   Future<void> run() async {
     final dir = argResults?.option('path') ?? Directory.current.path;
@@ -110,24 +132,15 @@ abstract class AddStepCommand extends Command<void> {
       );
     }
 
-    final step = buildStep(text, lesson.steps.length + 1);
+    final position = _resolvePosition(lesson);
+    final step = buildStep(text, position);
 
-    final updatedLesson = lesson.copyWith(steps: [...lesson.steps, step]);
-    final updatedUnit = unit.copyWith(lesson: updatedLesson);
-    final updatedSection = section.copyWith(
-      units: [
-        for (final u in section.units)
-          u.position == unit.position ? updatedUnit : u,
-      ],
+    await sourceRepository.insertStep(
+      step,
+      dir,
+      sectionPosition: section.position,
+      unitPosition: unit.position,
     );
-    final updatedCourse = course.copyWith(
-      sections: [
-        for (final s in course.sections)
-          s.position == section.position ? updatedSection : s,
-      ],
-    );
-
-    await sourceRepository.writeCourse(updatedCourse, dir);
 
     await onStepAdded(
       courseDir: dir,

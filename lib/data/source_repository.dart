@@ -300,19 +300,45 @@ class SourceRepository {
     required int unitPosition,
     required int position,
   }) async {
-    final sourceDir = join(courseDir, 'source');
-    await _writeIfAbsent(join(sourceDir, '_kit.dart'), kitSource.trimLeft());
-
-    final unitDir = join(
-      sourceDir,
-      'section_${_pad(sectionPosition)}',
-      'unit_${_pad(unitPosition)}',
+    await _writeIfAbsent(
+      join(courseDir, 'source', '_kit.dart'),
+      kitSource.trimLeft(),
     );
-    final files = StepFiles(unitDir: unitDir, position: position);
+
+    final files = StepFiles(
+      unitDir: _unitDir(courseDir, sectionPosition, unitPosition),
+      position: position,
+    );
 
     await _writeIfAbsent(files.solution, solutionTemplate.trimLeft());
     await _writeIfAbsent(files.starter, starterTemplate.trimLeft());
     await _writeIfAbsent(files.test, testTemplate);
+  }
+
+Future<void> insertStep(
+    Step step,
+    String courseDir, {
+    required int sectionPosition,
+    required int unitPosition,
+  }) async {
+    final unitDir = _unitDir(courseDir, sectionPosition, unitPosition);
+    await _openStepSlot(unitDir, step.position);
+    await writeStep(step, unitDir);
+  }
+
+Future<void> _openStepSlot(String unitDir, int position) async {
+    final positions = <int>[];
+    for (final entity in Directory(unitDir).listSync()) {
+      final existing = StepFiles.positionOf(entity.path);
+      if (existing != null && existing >= position) positions.add(existing);
+    }
+    positions.sort((a, b) => b.compareTo(a));
+
+    for (final existing in positions) {
+      await StepFiles(unitDir: unitDir, position: existing).renameTo(
+        existing + 1,
+      );
+    }
   }
 
   Future<void> _writeIfAbsent(String path, String content) async {
@@ -321,6 +347,14 @@ class SourceRepository {
   }
 
   static String _pad(int position) => position.toString().padLeft(2, '0');
+
+  String _unitDir(String courseDir, int sectionPosition, int unitPosition) =>
+      join(
+        courseDir,
+        'source',
+        'section_${_pad(sectionPosition)}',
+        'unit_${_pad(unitPosition)}',
+      );
 
   Future<void> writeStep(Step step, String dirPath) async {
     final path = StepFiles(unitDir: dirPath, position: step.position).doc;

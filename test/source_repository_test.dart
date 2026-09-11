@@ -263,4 +263,71 @@ Which is the capital?
       }
     });
   });
+
+  group('insertStep', () {
+    late String unitDir;
+
+    setUp(() {
+      unitDir = join(dir.path, 'source', 'section_01', 'unit_01');
+      Directory(unitDir).createSync(recursive: true);
+    });
+
+    String unitFile(String name) =>
+        File(join(unitDir, name)).readAsStringSync();
+
+    bool unitHas(String name) => File(join(unitDir, name)).existsSync();
+
+    void writeStepFile(String name, String content) =>
+        File(join(unitDir, name)).writeAsStringSync(content);
+
+    Future<void> insert(Step step) => const SourceRepository().insertStep(
+      step,
+      dir.path,
+      sectionPosition: 1,
+      unitPosition: 1,
+    );
+
+    TextStep textStep(int position, String text) =>
+        TextStep(id: null, position: position, text: text);
+
+    test('Shifts later steps down and writes the new one in the slot', () async {
+      writeStepFile('step_01.md', 'one');
+      writeStepFile('step_02.md', 'two');
+      writeStepFile('step_03.md', 'three');
+
+      await insert(textStep(2, 'Inserted.'));
+
+      expect(unitFile('step_02.md'), contains('Inserted.'));
+      expect(unitFile('step_03.md'), 'two');
+      expect(unitFile('step_04.md'), 'three');
+      expect(unitHas('step_01.md'), isTrue);
+    });
+
+    test('Moves a code step with all its .dart siblings together', () async {
+      writeStepFile('step_01.md', 'one');
+      writeStepFile('step_02.md', 'code step');
+      writeStepFile('step_02.dart', 'solution');
+      writeStepFile('step_02_starter.dart', 'starter');
+      writeStepFile('step_02_test.dart', 'cases');
+
+      await insert(textStep(2, 'Before the code step.'));
+
+      expect(unitFile('step_02.md'), contains('Before the code step.'));
+      expect(unitFile('step_03.md'), 'code step');
+      expect(unitFile('step_03.dart'), 'solution');
+      expect(unitFile('step_03_starter.dart'), 'starter');
+      expect(unitFile('step_03_test.dart'), 'cases');
+      expect(unitHas('step_02.dart'), isFalse);
+      expect(unitHas('step_02_test.dart'), isFalse);
+    });
+
+    test('Appends at the end without shifting when nothing is past it', () async {
+      writeStepFile('step_01.md', 'one');
+
+      await insert(textStep(2, 'Appended.'));
+
+      expect(unitFile('step_01.md'), 'one');
+      expect(unitFile('step_02.md'), contains('Appended.'));
+    });
+  });
 }
