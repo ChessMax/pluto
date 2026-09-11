@@ -29,13 +29,15 @@ class Case {
 
 /// Entry point a `step_NN_test.dart` calls from `main`.
 ///
-/// Normal run: starts [solution] once per case, feeds `input` on stdin, checks
-/// stdout equals `output`, prints a summary, exits non-zero on any failure.
+/// Normal run: starts the solution once per case, feeds `input` on stdin, checks
+/// stdout equals `output`, prints a summary, exits non-zero on any failure. The
+/// solution defaults to the sibling named after this test file
+/// (`step_03_test.dart` -> `step_03.dart`); pass [solution] to override it.
 ///
 /// Collect mode (`PLUTO_COLLECT=/path.json`): writes the cases as JSON for pluto
 /// and runs nothing — so the same file is both a local test and the wire source.
 Future<void> codeStep({
-  required String solution,
+  String? solution,
   required List<Case> cases,
 }) async {
   final collect = Platform.environment['PLUTO_COLLECT'];
@@ -53,7 +55,7 @@ Future<void> codeStep({
     return;
   }
 
-  final solutionPath = _siblingOfTest(solution);
+  final solutionPath = _siblingOfTest(solution ?? _solutionFromTestName());
   var failed = 0;
   for (final (i, c) in cases.indexed) {
     final actual = (await _run(solutionPath, c.input)).trimRight();
@@ -77,6 +79,20 @@ Future<void> codeStep({
 String _siblingOfTest(String solution) {
   final testDir = File(Platform.script.toFilePath()).parent.path;
   return '$testDir${Platform.pathSeparator}$solution';
+}
+
+/// The sibling solution's filename, derived from the running test's own name:
+/// `step_03_test.dart` -> `step_03.dart`. Used when [codeStep] is called without
+/// an explicit solution, so renumbering a step renames files only — no edits.
+String _solutionFromTestName() {
+  final name = Platform.script.toFilePath().split(Platform.pathSeparator).last;
+  final withoutExtension = name.endsWith('.dart')
+      ? name.substring(0, name.length - '.dart'.length)
+      : name;
+  final base = withoutExtension.endsWith('_test')
+      ? withoutExtension.substring(0, withoutExtension.length - '_test'.length)
+      : withoutExtension;
+  return '$base.dart';
 }
 
 Future<String> _run(String solutionPath, String input) async {
@@ -110,14 +126,13 @@ void main() {
 }
 ''';
 
-/// The cases file. References the sibling solution [stepName].dart and imports
-/// the course-level `_kit.dart` (always two directories up: `source/_kit.dart`).
-String testTemplate(String stepName) =>
-    '''
+/// The cases file. Runs the sibling solution derived from this test's own name
+/// (`step_NN_test.dart` -> `step_NN.dart`) and imports the course-level
+/// `_kit.dart` (always two directories up: `source/_kit.dart`).
+const testTemplate = '''
 import '../../_kit.dart';
 
 void main() => codeStep(
-  solution: '$stepName.dart',
   cases: const [
     // input on stdin, expected stdout. `sample: true` is also shown to students.
     Case('1 2', '3', sample: true),

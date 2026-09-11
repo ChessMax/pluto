@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:path/path.dart';
+import 'package:pluto/data/step_files.dart';
 
 /// The outcome of running one code step's `step_NN_test.dart`.
 class CodeStepTestResult {
@@ -25,8 +26,6 @@ class CodeStepTestResult {
 class CodeStepTestRunner {
   const CodeStepTestRunner();
 
-  static final _testFileRegExp = RegExp(r'^step_\d+_test\.dart$');
-
   /// Every `step_NN_test.dart` under `<courseDir>/source/`, sorted by path. An
   /// absent `source/` yields no tests rather than an error.
   Future<List<String>> find(String courseDir) async {
@@ -35,7 +34,8 @@ class CodeStepTestRunner {
 
     final files = <String>[];
     await for (final entity in sourceDir.list(recursive: true)) {
-      if (entity is File && _testFileRegExp.hasMatch(basename(entity.path))) {
+      if (entity is File &&
+          StepFiles.testPattern.hasMatch(basename(entity.path))) {
         files.add(entity.path);
       }
     }

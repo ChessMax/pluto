@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart';
 import 'package:pluto/data/case_extractor.dart';
 import 'package:pluto/data/code_step_templates.dart';
+import 'package:pluto/data/step_files.dart';
 import 'package:pluto/domain/abbreviations.dart';
 import 'package:pluto/domain/course.dart';
 import 'package:pluto/domain/lesson.dart';
@@ -35,7 +36,6 @@ class CourseSource {
 class SourceRepository {
   static final _sectionDirRegExp = RegExp(r'^section_(\d+)$');
   static final _unitDirRegExp = RegExp(r'^unit_(\d+)$');
-  static final _stepFileRegExp = RegExp(r'^step_(\d+).md$');
 
   const SourceRepository();
 
@@ -138,21 +138,18 @@ class SourceRepository {
     String stepPath,
     List<SourceFile> sources,
   ) async {
-    final dir = dirname(stepPath);
-    final base = basenameWithoutExtension(stepPath); // e.g. step_04
-    final starterPath = join(dir, '${base}_starter.dart');
-    final testPath = join(dir, '${base}_test.dart');
+    final files = StepFiles(unitDir: dirname(stepPath), position: step.position);
 
-    final code = File(starterPath).existsSync()
-        ? (await _readAndRecord(starterPath, sources)).trimRight()
+    final code = File(files.starter).existsSync()
+        ? (await _readAndRecord(files.starter, sources)).trimRight()
         : '';
 
-    if (!File(testPath).existsSync()) {
+    if (!File(files.test).existsSync()) {
       return step.copyWith(code: code);
     }
 
-    await _readAndRecord(testPath, sources);
-    final cases = await const CaseExtractor().extract(testPath);
+    await _readAndRecord(files.test, sources);
+    final cases = await const CaseExtractor().extract(files.test);
 
     return step.copyWith(
       code: code,
@@ -170,7 +167,7 @@ class SourceRepository {
     final steps =
         await _readEntities(
             dirPath,
-            _stepFileRegExp,
+            StepFiles.docPattern,
             (path, pos) => readStep(path, pos, sources),
           )
           ..sort((a, b) => a.position.compareTo(b.position));
@@ -311,20 +308,11 @@ class SourceRepository {
       'section_${_pad(sectionPosition)}',
       'unit_${_pad(unitPosition)}',
     );
-    final name = 'step_${_pad(position)}';
+    final files = StepFiles(unitDir: unitDir, position: position);
 
-    await _writeIfAbsent(
-      join(unitDir, '$name.dart'),
-      solutionTemplate.trimLeft(),
-    );
-    await _writeIfAbsent(
-      join(unitDir, '${name}_starter.dart'),
-      starterTemplate.trimLeft(),
-    );
-    await _writeIfAbsent(
-      join(unitDir, '${name}_test.dart'),
-      testTemplate(name),
-    );
+    await _writeIfAbsent(files.solution, solutionTemplate.trimLeft());
+    await _writeIfAbsent(files.starter, starterTemplate.trimLeft());
+    await _writeIfAbsent(files.test, testTemplate);
   }
 
   Future<void> _writeIfAbsent(String path, String content) async {
@@ -335,8 +323,7 @@ class SourceRepository {
   static String _pad(int position) => position.toString().padLeft(2, '0');
 
   Future<void> writeStep(Step step, String dirPath) async {
-    final stepName = 'step_${step.position.toString().padLeft(2, '0')}';
-    final path = join(dirPath, '$stepName.md');
+    final path = StepFiles(unitDir: dirPath, position: step.position).doc;
 
     await _write(path, const StepFormat().write(step, base: await _base(path)));
   }
