@@ -216,6 +216,10 @@ final class CodeStep extends QuizStep {
   /// Starter code shown to the student.
   final String code;
 
+  /// The reference solution (`step_NN.dart`). Local-only, never pushed — read
+  /// only for the preview, so it may be absent.
+  final String? solution;
+
   /// Cases the submission is graded against.
   final List<TestCase> tests;
 
@@ -233,6 +237,7 @@ final class CodeStep extends QuizStep {
     required this.tests,
     required this.samples,
     required this.samplesCount,
+    this.solution,
     super.feedbackCorrect,
     super.feedbackWrong,
     super.label,
@@ -244,6 +249,7 @@ final class CodeStep extends QuizStep {
     int? id,
     String? renderedText,
     String? code,
+    String? solution,
     List<TestCase>? tests,
     List<TestCase>? samples,
     int? samplesCount,
@@ -252,6 +258,7 @@ final class CodeStep extends QuizStep {
     position: position,
     text: text,
     code: code ?? this.code,
+    solution: solution ?? this.solution,
     tests: tests ?? this.tests,
     samples: samples ?? this.samples,
     samplesCount: samplesCount ?? this.samplesCount,

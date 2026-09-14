@@ -132,7 +132,8 @@ class SourceRepository {
   /// A code step's program lives in sibling `.dart` files next to its `.md`:
   /// `step_NN_starter.dart` (the student's template) and `step_NN_test.dart`
   /// (the cases, run in collect mode to get `samples`/`tests`). The reference
-  /// solution `step_NN.dart` is a local-only artifact and is not read here.
+  /// solution `step_NN.dart` is a local-only artifact — read for the preview
+  /// but never pushed.
   Future<CodeStep> _enrichCodeStep(
     CodeStep step,
     String stepPath,
@@ -147,8 +148,12 @@ class SourceRepository {
         ? (await _readAndRecord(files.starter, sources)).trimRight()
         : '';
 
+    final solution = File(files.solution).existsSync()
+        ? (await File(files.solution).readAsString()).trimRight()
+        : null;
+
     if (!File(files.test).existsSync()) {
-      return step.copyWith(code: code);
+      return step.copyWith(code: code, solution: solution);
     }
 
     await _readAndRecord(files.test, sources);
@@ -156,6 +161,7 @@ class SourceRepository {
 
     return step.copyWith(
       code: code,
+      solution: solution,
       samples: cases.samples,
       tests: cases.tests,
       samplesCount: cases.samples.length,

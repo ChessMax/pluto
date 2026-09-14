@@ -186,11 +186,12 @@ class PreviewPage {
 
     return switch (step) {
       TextStep() => text,
-      CodeStep(:final code) =>
+      CodeStep(:final code, :final solution) =>
         '$text<div class="quiz">'
             '<div class="quiz-title">Code template</div>'
             '<pre><code>${_escape(code)}</code></pre>'
-            '</div>',
+            '</div>'
+            '${_solution(solution)}',
       ChoiceStep(:final options, :final isMultipleChoice) =>
         '$text${_choices(options, isMultipleChoice)}',
       MatchingStep(:final pairs) => '$text${_matching(pairs)}',
@@ -205,6 +206,16 @@ class PreviewPage {
             '<textarea disabled placeholder="Student answer"></textarea>'
             '</div>',
     };
+  }
+
+  /// The reference solution, shown below the code template. Local-only and
+  /// never pushed, so it is absent unless a `step_NN.dart` sits next to the step.
+  String _solution(String? solution) {
+    if (solution == null || solution.trim().isEmpty) return '';
+    return '<div class="quiz">'
+        '<div class="quiz-title">Reference solution</div>'
+        '<pre><code>${_escape(solution)}</code></pre>'
+        '</div>';
   }
 
   String _choices(List<ChoiceOption> options, bool isMultiple) {
