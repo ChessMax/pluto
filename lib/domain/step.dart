@@ -298,3 +298,31 @@ final class ParsonsStep extends QuizStep {
     renderedText: renderedText ?? this.renderedText,
   );
 }
+
+/// Items are authored in the correct order; Stepik shuffles them for students.
+final class SortingStep extends QuizStep {
+  final List<String> items;
+
+  const SortingStep({
+    required super.id,
+    required super.position,
+    required super.text,
+    required this.items,
+    super.feedbackCorrect,
+    super.feedbackWrong,
+    super.label,
+    super.renderedText,
+  });
+
+  @override
+  SortingStep copyWith({int? id, String? renderedText}) => SortingStep(
+    id: id ?? this.id,
+    position: position,
+    text: text,
+    items: items,
+    feedbackCorrect: feedbackCorrect,
+    feedbackWrong: feedbackWrong,
+    label: label,
+    renderedText: renderedText ?? this.renderedText,
+  );
+}

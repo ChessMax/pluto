@@ -60,6 +60,7 @@ Pluto is organized as a set of subcommands. Most operate on a **course directory
 | `add step` | Add a text step to a lesson. |
 | `add free-answer` | Add a free-answer (survey) step to a lesson. |
 | `add single-choice` | Add a single-choice quiz step to a lesson. |
+| `add sorting` | Add a sorting quiz step to a lesson. |
 | `add multiple-choice` | Add a multiple-choice quiz step to a lesson. |
 | `copy` | Copy a course from one directory to another. |
 | `preview` | Serve the course locally and reload it as the source changes. |

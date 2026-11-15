@@ -176,6 +176,38 @@ answers never show up in the question. Rules:
 An unindented non-option line inside the section is an error, not silently
 dropped text.
 
+### `sorting`
+
+```md
+---
+id: null
+type: sorting
+---
+
+Arrange the numbers in ascending order, from top to bottom.
+
+## items
+
+- 1
+- 2
+- 3
+```
+
+Items are written in the **correct order**; Stepik shuffles them for the student.
+Write one nonempty item per `- ` line. Items must be unique and the list
+must not be empty. Item text is sent as written, without
+Markdown rendering. The section ends at the next `##` heading or end of file
+and is removed from the question body before rendering.
+
+Create a template with:
+
+```sh
+dart run bin/pluto.dart add sorting -p my_course -s 1 -u 1 -t "Order the numbers"
+```
+
+The command also supports `--at` to insert the step at a specific position.
+The local preview shows the correct order for the author.
+
 ### `matching`
 
 ```md

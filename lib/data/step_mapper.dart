@@ -24,6 +24,7 @@ JsonObject _blockToDto(Step step) {
     'name': switch (step) {
       TextStep() => 'text',
       ChoiceStep() => 'choice',
+      SortingStep() => 'sorting',
       MatchingStep() => 'matching',
       CodeStep() => 'code',
       FreeAnswerStep() => 'free-answer',
@@ -42,7 +43,7 @@ JsonObject _blockToDto(Step step) {
 JsonObject _optionsToDto(Step step) {
   return switch (step) {
     TextStep() => const {},
-    MatchingStep() => const {},
+    MatchingStep() || SortingStep() => const {},
     FreeAnswerStep() => const {},
     ParsonsStep(:final language) => {'language': language ?? ''},
     ChoiceStep(:final isMultipleChoice) => {
@@ -84,6 +85,7 @@ JsonObject _sourceToDto(Step step) {
         // required params
         'is_options_feedback': false,
       },
+    SortingStep(:final items) => {'options': _sortingItems(items)},
     MatchingStep(:final preserveFirstsOrder, :final pairs) => {
       'preserve_firsts_order': preserveFirstsOrder,
       'pairs': [
@@ -191,3 +193,13 @@ int _level(int spaces, int unit) {
 /// See `code_templates` in
 /// https://github.com/StepicOrg/stepik-plugins/blob/master/stepic_plugins/quizzes/code/__init__.py
 String _templatesData(String code) => '::dart\n$code\n';
+
+List<String> _sortingItems(List<String> items) {
+  if (items.isEmpty || items.any((item) => item.trim().isEmpty)) {
+    throw 'Sorting requires nonempty items in the correct order.';
+  }
+  if (items.toSet().length != items.length) {
+    throw 'Sorting items must be unique; repeated items make the answer ambiguous.';
+  }
+  return items;
+}

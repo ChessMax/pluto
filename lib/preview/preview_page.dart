@@ -176,6 +176,7 @@ class PreviewPage {
     CodeStep() => '{}',
     ChoiceStep(:final isMultipleChoice) =>
       isMultipleChoice ? '&#9745;' : '&#9673;',
+    SortingStep() => '&#8597;',
     MatchingStep() => '&#8644;',
     FreeAnswerStep() => '&#9998;',
     ParsonsStep() => '&#8645;',
@@ -194,6 +195,11 @@ class PreviewPage {
             '${_solution(solution)}',
       ChoiceStep(:final options, :final isMultipleChoice) =>
         '$text${_choices(options, isMultipleChoice)}',
+      SortingStep(:final items) =>
+        '$text<div class="quiz">'
+            '<div class="quiz-title">Sorting — correct order</div>'
+            '<ol>${items.map((item) => '<li>${_escape(item)}</li>').join()}</ol>'
+            '</div>',
       MatchingStep(:final pairs) => '$text${_matching(pairs)}',
       ParsonsStep(:final code) =>
         '$text<div class="quiz">'

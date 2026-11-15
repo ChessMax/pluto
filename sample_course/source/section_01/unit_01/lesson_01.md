@@ -1,4 +1,4 @@
 ---
 id:
-title: The four step types
+title: Step types
 ---

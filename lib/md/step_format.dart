@@ -2,6 +2,7 @@ import 'package:pluto/domain/step.dart';
 import 'package:pluto/extensions/string_extensions.dart';
 import 'package:pluto/md/code_section_parser.dart';
 import 'package:pluto/md/front_matter.dart';
+import 'package:pluto/md/items_parser.dart';
 import 'package:pluto/md/md_document.dart';
 import 'package:pluto/md/md_parser.dart';
 import 'package:pluto/md/options_parser.dart';
@@ -75,6 +76,7 @@ class StepFormat {
         samples: const [],
         samplesCount: 0,
       ),
+      'sorting' => _readSorting(md.content.trim(), id, position, label),
       'matching' => MatchingStep(
         id: id,
         position: position,
@@ -115,13 +117,17 @@ class StepFormat {
         CodeStep() => 'code',
         ChoiceStep(:final isMultipleChoice) =>
           isMultipleChoice ? 'multiple_choice' : 'single_choice',
+        SortingStep() => 'sorting',
         MatchingStep() => 'matching',
         FreeAnswerStep() => 'free_answer',
         ParsonsStep() => 'parsons',
       },
       ..._typeFields,
       ...switch (step) {
-        TextStep() || CodeStep() || ParsonsStep() => const <String, Object?>{},
+        TextStep() ||
+        CodeStep() ||
+        ParsonsStep() ||
+        SortingStep() => const <String, Object?>{},
         ChoiceStep() => {
           'is_always_correct': step.isAlwaysCorrect,
           'preserve_order': step.preserveOrder,
@@ -162,6 +168,11 @@ class StepFormat {
           sb.writeln(line);
         }
         sb.writeln('```');
+      case SortingStep(:final items):
+        sb.writeln('\n## items\n');
+        for (final item in items) {
+          sb.writeln('- $item');
+        }
       case MatchingStep(:final pairs):
         sb.writeln();
         sb.writeln('## pairs');
@@ -194,6 +205,22 @@ class StepFormat {
     }
 
     return sb.toString();
+  }
+
+  static SortingStep _readSorting(
+    String source,
+    int? id,
+    int position,
+    String? label,
+  ) {
+    final (text, items) = const ItemsParser().parse(source);
+    return SortingStep(
+      id: id,
+      position: position,
+      text: text,
+      label: label,
+      items: items,
+    );
   }
 
   static ChoiceOption _toChoiceOption(MdOption option) => ChoiceOption(

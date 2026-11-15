@@ -1,4 +1,5 @@
 import 'package:args/command_runner.dart';
+import 'package:pluto/commands/add/add_sorting_command.dart';
 import 'package:pluto/commands/add/add_choice_command.dart';
 import 'package:pluto/commands/add/add_code_command.dart';
 import 'package:pluto/commands/add/add_free_answer_command.dart';
@@ -25,6 +26,7 @@ class AddCommand extends Command<void> {
     addSubcommand(AddSingleChoiceCommand());
     addSubcommand(AddMultipleChoiceCommand());
     addSubcommand(AddMatchingCommand());
+    addSubcommand(AddSortingCommand());
     addSubcommand(AddParsonsCommand());
   }
 }
