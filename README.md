@@ -57,7 +57,7 @@ Pluto is organized as a set of subcommands. Most operate on a **course directory
 | `init course <name>` | Scaffold a new course directory. |
 | `add section` | Add a new section to an existing course. |
 | `add unit` | Add a new unit (with an empty lesson) to a section. |
-| `add step` | Add a text step to a lesson. |
+| `add step` / `add text` | Add a text step to a lesson; `--at` / `-a` sets the insertion position. |
 | `add free-answer` | Add a free-answer (survey) step to a lesson. |
 | `add single-choice` | Add a single-choice quiz step to a lesson. |
 | `add sorting` | Add a sorting quiz step to a lesson. |
@@ -82,6 +82,10 @@ dart run bin/pluto.dart add unit -p my_course -s 1 -t "Variables"
 
 # Add a text step to section 1, unit 1; both default to the last one
 dart run bin/pluto.dart add step -p my_course -s 1 -u 1 -t "Some step text"
+
+# Insert a text step at position 2, shifting subsequent steps forward (1-based)
+# Without --at, the step is appended to the lesson
+dart run bin/pluto.dart add text -p my_course -s 1 -u 1 --at 2 -t "Inserted text"
 
 # Add a free-answer (survey) step to section 1, unit 1
 # (-p path, -s section, -u unit, -t question text)

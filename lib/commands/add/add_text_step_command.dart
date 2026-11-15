@@ -6,6 +6,9 @@ class AddTextStepCommand extends AddStepCommand {
   String get name => 'step';
 
   @override
+  List<String> get aliases => ['text'];
+
+  @override
   String get description => 'Adds a text step to a lesson.';
 
   @override
