@@ -179,3 +179,22 @@ Run `./build_runner.sh` after editing any `@JsonSerializable` DTO in `lib/data/`
 ## 📄 License
 
 Released under the [MIT License](LICENSE).
+
+## Mathematical formulas
+
+Write inline LaTeX between dollar signs: `$a = b \cdot q + r$`.
+For a display formula, use `$$x^2$$` or a multiline block:
+
+```latex
+$$
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+$$
+```
+
+Pluto preserves TeX without Markdown or automatic text styling and emits
+Stepik's native `<span class="math-tex">` markup, with `\(...\)` for inline
+math and `\[...\]` for display math. Formulas inside code remain literal.
+Use `\$` for a literal dollar sign in Markdown.
+
+The local preview loads MathJax 4.0.0 from jsDelivr, so formula rendering
+requires internet access. No MathJax scripts are uploaded to Stepik.

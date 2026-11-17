@@ -87,6 +87,7 @@ class PreviewPage {
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<title>${_escape(title)}</title>'
         '<link rel="stylesheet" href="/assets/preview.css">'
+        '<script defer src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js"></script>'
         '</head><body>'
         '$body'
         '<script>${PreviewAssets.reloadScript}</script>'

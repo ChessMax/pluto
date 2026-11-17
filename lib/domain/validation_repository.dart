@@ -139,6 +139,7 @@ class ValidationRepository {
           .toLowerCase();
 
       final isAllowed =
+          (tag == 'span' && name == 'class' && value == 'math-tex') ||
           globalAttributes.contains(name) ||
           rule.attributes.contains(name) ||
           rule.urlAttributes.contains(name);

@@ -1,4 +1,5 @@
 import 'package:markdown/markdown.dart';
+import 'package:pluto/markdown/math_syntax.dart';
 import 'package:pluto/domain/abbreviations.dart';
 import 'package:pluto/domain/course_config.dart';
 import 'package:pluto/domain/html_whitelist.dart';
@@ -73,6 +74,7 @@ class StepikMarkdownRenderer {
   ExtensionSet get _extensionSet => ExtensionSet(
     List<BlockSyntax>.unmodifiable(<BlockSyntax>[
       const FencedCodeBlockSyntax(),
+      const MathBlockSyntax(),
       // const HeaderWithIdSyntax(),
       const SetextHeaderWithIdSyntax(),
       const TableSyntax(),
@@ -82,6 +84,7 @@ class StepikMarkdownRenderer {
       const AlertBlockSyntax(),
     ]),
     List<InlineSyntax>.unmodifiable(<InlineSyntax>[
+      MathInlineSyntax(),
       ConfigInlineSyntax(config),
       MarkerInlineSyntax(),
       InlineHtmlSyntax(),
@@ -132,6 +135,9 @@ class StepikMarkdownRenderer {
     }
 
     if (node is! Element) return [node];
+    if (node.tag == 'span' && node.attributes['class'] == 'math-tex') {
+      return [node];
+    }
 
     final childInsideNoWrap = insideNoWrap || _noWrapTags.contains(node.tag);
     final childInsideCode = insideCode || _codeTags.contains(node.tag);
