@@ -58,9 +58,10 @@ Future<void> codeStep({
   final solutionPath = _siblingOfTest(solution ?? _solutionFromTestName());
   var failed = 0;
   for (final (i, c) in cases.indexed) {
-    final actual = (await _run(solutionPath, c.input)).trimRight();
+    final result = await _run(solutionPath, c.input);
+    final actual = result.output.trimRight();
     final expected = c.output.trimRight();
-    if (actual == expected) {
+    if (result.exitCode == 0 && actual == expected) {
       stdout.writeln('  ok   case ${i + 1}');
     } else {
       failed++;
@@ -68,6 +69,10 @@ Future<void> codeStep({
       stdout.writeln('    input:    ${_show(c.input)}');
       stdout.writeln('    expected: ${_show(expected)}');
       stdout.writeln('    actual:   ${_show(actual)}');
+      if (result.exitCode != 0) {
+        stdout.writeln('    exit code: ${result.exitCode}');
+        stdout.writeln('    stderr:   ${_show(result.error.trimRight())}');
+      }
     }
   }
   stdout.writeln('${cases.length - failed}/${cases.length} passed');
@@ -95,13 +100,17 @@ String _solutionFromTestName() {
   return '$base.dart';
 }
 
-Future<String> _run(String solutionPath, String input) async {
+Future<({String output, String error, int exitCode})> _run(
+  String solutionPath,
+  String input,
+) async {
   final process = await Process.start('dart', ['run', solutionPath]);
+  final output = process.stdout.transform(utf8.decoder).join();
+  final error = process.stderr.transform(utf8.decoder).join();
   process.stdin.write(input.endsWith('\n') ? input : '$input\n');
   await process.stdin.close();
-  final out = await process.stdout.transform(utf8.decoder).join();
-  await process.exitCode;
-  return out;
+  final code = await process.exitCode;
+  return (output: await output, error: await error, exitCode: code);
 }
 
 String _show(String value) => jsonEncode(value);
