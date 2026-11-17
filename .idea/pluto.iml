@@ -9,6 +9,9 @@
       <excludeFolder url="file://$MODULE_DIR$/sample_course/.dart_tool" />
       <excludeFolder url="file://$MODULE_DIR$/sample_course/.pub" />
       <excludeFolder url="file://$MODULE_DIR$/sample_course/build" />
+      <excludeFolder url="file://$MODULE_DIR$/my_second_course/.dart_tool" />
+      <excludeFolder url="file://$MODULE_DIR$/my_second_course/.pub" />
+      <excludeFolder url="file://$MODULE_DIR$/my_second_course/build" />
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />

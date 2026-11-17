@@ -380,6 +380,25 @@ class SourceRepository {
     await _unparkStep(moving, StepFiles(unitDir: unitDir, position: to));
   }
 
+  /// Exchanges two steps without shifting the steps between them.
+  /// All companion files and IDs travel with their step.
+  Future<void> swapStep(
+    String courseDir, {
+    required int sectionPosition,
+    required int unitPosition,
+    required int from,
+    required int to,
+  }) async {
+    if (from == to) return;
+    final unitDir = _unitDir(courseDir, sectionPosition, unitPosition);
+    final first = StepFiles(unitDir: unitDir, position: from);
+    final second = StepFiles(unitDir: unitDir, position: to);
+
+    await _parkStep(first);
+    await second.renameTo(from);
+    await _unparkStep(first, second);
+  }
+
   static const _parkSuffix = '.moving';
 
   Future<void> _parkStep(StepFiles step) async {
