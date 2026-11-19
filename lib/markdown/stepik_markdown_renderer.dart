@@ -9,6 +9,7 @@ import 'package:pluto/markdown/alert_transformer.dart';
 import 'package:pluto/markdown/auto_emphasize_transformer.dart';
 import 'package:pluto/markdown/config_link_transformer.dart';
 import 'package:pluto/markdown/config_syntax.dart';
+import 'package:pluto/markdown/dart_snippet_compiler.dart';
 import 'package:pluto/markdown/node_transformer.dart';
 import 'package:pluto/markdown/marker_syntax.dart';
 import 'package:pluto/markdown/ref_link_transformer.dart';
@@ -154,6 +155,18 @@ class StepikMarkdownRenderer {
     final rebuilt = Element(node.tag, children)
       ..attributes.addAll(node.attributes)
       ..generatedId = node.generatedId;
+
+    if ((rebuilt.tag, rebuilt.attributes['data-metadata']?.trim(), children)
+        case (
+          'pre',
+          'compile',
+          [
+            Element(tag: 'code', attributes: {'class': 'language-dart'}),
+          ],
+        )) {
+      rebuilt.attributes.remove('data-metadata');
+      return [rebuilt, renderDartCompilation(rebuilt.textContent)];
+    }
 
     var result = <Node>[rebuilt];
     for (final transformer in _transformers) {

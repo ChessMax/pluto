@@ -316,6 +316,27 @@ what Stepik's own lesson editor produces — see
 [HTML_TAG_ATTRIBUTE_WHITE_LIST.md](HTML_TAG_ATTRIBUTE_WHITE_LIST.md), which
 records the editor output the whitelist is checked against.
 
+### Dart compilation output
+
+Add `compile` after `dart` in a fenced code block to show what the Dart
+compiler reports for that example.
+
+````markdown
+```dart compile
+void main() // {
+  print('Hello, World!');
+}
+```
+````
+
+Pluto compiles the block as a standalone program using the local Dart SDK,
+without running it. Use a complete program with `main` and Dart SDK imports.
+In preview and on Stepik, the code stays visible and **Compilation result**
+expands to show the compiler output. The output preserves line breaks and
+includes line and column numbers relative to the block. Compilation errors
+are part of the lesson and allow publishing, while a compiler invocation
+failure stops rendering. A successful check displays **Compilation succeeded.**
+
 ## 5. Marks — TODO / FIXME / NOTE
 
 Inline reminders written as `[[KEYWORD: message]]`. They are scanned from the

@@ -7,6 +7,46 @@ import 'package:test/test.dart';
 void main() {
   const renderer = StepikMarkdownRenderer();
 
+  group('Dart compilation output', () {
+    test('adds escaped, colored diagnostics below a marked block', () {
+      final html = renderer.render("""
+```dart compile
+void main() {
+  List<int> values = '<b>';
+}
+```
+""");
+      expect(html, contains('<pre><code class="language-dart">'));
+      expect(html, contains('</code></pre>\n<details>'));
+      expect(html, contains('<summary>Compilation result</summary>'));
+      expect(html, contains('<pre><span style="color:#a61b1b;">'));
+      expect(html, contains('snippet.dart:2:'));
+      expect(html, contains("\n  List&lt;int&gt; values = '&lt;b&gt;';\n"));
+      expect(html, isNot(contains('data-metadata')));
+      expect(html, isNot(contains('Generating kernel failed')));
+      expect(
+        const ValidationRepository().validateHtml(html, location: 'test'),
+        isEmpty,
+      );
+    });
+
+    test('reports success and leaves ordinary code blocks alone', () {
+      final html = renderer.render("""
+```dart
+not a valid Dart program
+```
+
+```dart compile
+void main() {
+  throw StateError('This program must never run');
+}
+```
+""");
+      expect('<details>'.allMatches(html), hasLength(1));
+      expect(html, contains('<pre>Compilation succeeded.</pre>'));
+    });
+  });
+
   group('strikethrough rewrite', () {
     test('~~Text~~ renders as <strike>, never <del>', () {
       final html = renderer.render('~~Text~~');
