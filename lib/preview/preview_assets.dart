@@ -222,11 +222,14 @@ a:hover { text-decoration: underline; }
 }
 .card th { background: #f7f9fb; }
 
+.card code, .card pre {
+  font: 13px/1.5 "SF Mono", Menlo, Consolas, monospace;
+}
+
 .card code {
   background: #f2f4f6;
   border-radius: 3px;
   padding: 2px 5px;
-  font: 13px/1.5 "SF Mono", Menlo, Consolas, monospace;
 }
 
 .card pre {
